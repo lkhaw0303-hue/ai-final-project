@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 
 import config
 
@@ -77,7 +78,33 @@ def 표_찍기(제목, 표, 단위=""):
     for 분류 in sorted(표, key=lambda k: -표[k]):
         print("  %-12s %10s %s" % (분류, format(표[분류], ","), 단위))
 
+def 내보내기(묶음, 경로="배달주문_분석결과.csv"):
+    """분류별 합계, 건수, 평균, 비율을 CSV 파일로 저장한다."""
+    전체합 = sum(v[0] for v in 묶음.values())
+    전체건수 = sum(v[1] for v in 묶음.values())
 
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰기 = csv.writer(f)
+        쓰기.writerow(["분류", "합계(원)", "건수", "평균(원)", "비율(%)"])
+
+        for 분류 in sorted(묶음, key=lambda k: -묶음[k][0]):
+            합계 = 묶음[분류][0]
+            건수 = 묶음[분류][1]
+            평균 = 합계 / 건수
+            비율 = 합계 / 전체합 * 100 if 전체합 > 0 else 0
+
+            쓰기.writerow([
+                분류, 합계, 건수,
+                round(평균, 1), round(비율, 2)
+            ])
+
+        전체평균 = 전체합 / 전체건수 if 전체건수 > 0 else 0
+        전체비율 = 100 if 전체합 > 0 else 0
+
+        쓰기.writerow([
+            "전체", 전체합, 전체건수,
+            round(전체평균, 1), 전체비율
+        ])
 def 분석하고_출력하기(남김, 설정):
     """분류별 합계, 건수, 최댓값과 전체 평균을 출력한다."""
     단위 = 설정["단위"]
@@ -95,10 +122,15 @@ def 분석하고_출력하기(남김, 설정):
         print("전체 평균: %.1f %s" % (전체합 / len(남김), 단위))
     else:
         print("전체 평균: 분석할 행이 없습니다")
+    내보내기(묶음)
 
 
 def main():
-    설정 = config.설정()
+    if len(sys.argv) >= 2:
+        이름 = sys.argv[1]
+    else:
+        이름 = config.사용할_도메인
+    설정 = config.DOMAINS[이름]
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
